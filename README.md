@@ -1,23 +1,23 @@
 # DigiLine
 
-Penjelajah katalog dan cabang **Digivolution** untuk 1.400+ Digimon berbasis [Digi-API](https://digi-api.com/), lengkap dengan **Partner Deck (3 Slot)** dan antarmuka dwibahasa (**ID / EN**).
+Katalog dan penjelajah **Digivolution** untuk 1.400+ Digimon berbasis [Digi-API](https://digi-api.com/), terinspirasi dari gaya bersih *Digimon Reference Book* dengan dukungan **ID / EN**.
 
-Saat memakai mode Bahasa Indonesia, hanya label antarmuka dan navigasi yang diterjemahkan; istilah resmi Digimon seperti nama Digimon, Level (*Child · Rookie*, *Adult · Champion*, *Ultimate · Mega*), *Attribute*, *Fields*, *Skills*, serta *Prior/Next Evolutions* tetap dipertahankan apa adanya.
+Pada mode **Bahasa Indonesia (`ID`)**, antarmuka, **Lore**, dan **deskripsi Skill** diterjemahkan otomatis secara *on-demand* dengan cache lokal (`localStorage`), sementara nama Digimon, judul Skill, Level (*Child (Rookie)*, *Adult (Champion)*, *Ultimate (Mega)*), *Attribute*, *Fields*, dan *Prior/Next Evolutions* tetap otentik.
 
 ## Fitur Utama
 
-- **Katalog & Filter Khas Digimon**: Pencarian nama dengan *debounce*, filter Level berlabel ganda (JP & EN), Attribute (*Vaccine, Virus, Data, Free, Variable, Unknown*), toggle **X-Antibody**, serta tombol acak (*Random*).
-- **Interactive Digivolution Trail**: Telusuri cabang *Prior Evolutions* dan *Next Evolutions* lengkap dengan pencarian di dalam cabang, tampilan ringkas (12 kartu awal + tombol tampilkan semua), syarat evolusi (*condition*), dan jejak *breadcrumb* evolusi yang bisa diklik balik.
-- **Segitiga Attribute**: Indikator langsung keunggulan dan kelemahan (*Vaccine > Virus > Data > Vaccine*) di tiap profil Digimon.
-- **Partner Deck (3 Slot Tim)**: Simpan hingga 3 Digimon partner di `localStorage` beserta analisis otomatis cakupan atribut tim.
-- **Performa Ringan**: 100% client-side tanpa database, *in-memory cache* (`Map`) per ID Digimon agar navigasi pohon evolusi terasa instan.
+- **Alur 2 Tampilan yang Ringkas**: Halaman utama fokus penuh pada galeri katalog yang lega (tanpa split-screen sempit); klik Digimon untuk masuk ke halaman profil penuh dengan artwork besar dan tabel spesifikasi rapi.
+- **Pencarian & Filter Cepat**: Cari nama Digimon dengan *debounce*, filter Level berlabel ganda (JP & EN), Attribute, toggle **X-Antibody**, serta tombol **Acak** (*Random*).
+- **Interactive Digivolution Trail**: Telusuri cabang *Prior Evolutions* dan *Next Evolutions* dengan filter cabang, syarat evolusi, dan jejak *breadcrumb* evolusi.
+- **Partner Deck (3 Slot)**: Modal ringkas di header untuk menyimpan hingga 3 Digimon partner (`localStorage`) dan mengecek keseimbangan segitiga *Vaccine / Virus / Data*.
+- **Cepat & Stabil**: 100% client-side, `React.memo`, `content-visibility: auto`, serta cache `Map` untuk detail Digimon dan hasil terjemahan.
 
 ## Stack
 
 - React 19 + TypeScript + Vite 6
 - Tailwind CSS v4
 - Digi-API (`https://digi-api.com/api/v1`)
-- Vitest untuk unit test
+- Vitest
 
 ## Menjalankan Secara Lokal
 

@@ -2,10 +2,15 @@
 
 @theme {
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-display: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 body {
   font-family: var(--font-sans);
+  background-color: #ffffff;
+  color: #141416;
+}
+
+.gallery-item {
+  content-visibility: auto;
+  contain-intrinsic-size: 180px 210px;
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Cpu } from "lucide-react";
+import { Users } from "lucide-react";
 import {
   fetchDigimonDetail,
   fetchDigimonList,
@@ -56,23 +56,23 @@ export default function App() {
   const [catalogError, setCatalogError] = useState("");
   const [catalogTick, setCatalogTick] = useState(0);
 
-  // Selected detail + Digivolution Trail
-  const [selectedId, setSelectedId] = useState<number | null>(1);
-  const [mobileShowDetail, setMobileShowDetail] = useState(false);
+  // Clean 2-view flow: null = Gallery Catalog, number = Focused Digimon Profile
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<DigimonDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
   const [detailTick, setDetailTick] = useState(0);
   const [trail, setTrail] = useState<TrailNode[]>([]);
 
-  // Partner Deck (max 3)
+  // Partner Deck modal
   const [deck, setDeck] = useState<PartnerDeckEntry[]>(loadInitialDeck);
+  const [deckOpen, setDeckOpen] = useState(false);
 
   useEffect(() => {
     try {
       localStorage.setItem(LOCALE_KEY, locale);
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
   }, [locale]);
 
@@ -80,20 +80,18 @@ export default function App() {
     try {
       localStorage.setItem(DECK_KEY, JSON.stringify(deck));
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
   }, [deck]);
 
-  // Debounce search input
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchInput.trim());
       setPage(0);
-    }, 320);
+    }, 300);
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  // Fetch catalog list
   useEffect(() => {
     const controller = new AbortController();
     setCatalogLoading(true);
@@ -106,7 +104,7 @@ export default function App() {
         attribute,
         xAntibody,
         page,
-        pageSize: 18,
+        pageSize: 20,
       },
       controller.signal
     )
@@ -126,9 +124,11 @@ export default function App() {
     return () => controller.abort();
   }, [debouncedSearch, level, attribute, xAntibody, page, catalogTick]);
 
-  // Fetch selected Digimon detail
   useEffect(() => {
-    if (!selectedId) return;
+    if (!selectedId) {
+      setDetail(null);
+      return;
+    }
     const controller = new AbortController();
     setDetailLoading(true);
     setDetailError("");
@@ -157,12 +157,12 @@ export default function App() {
   const handleSelectFromCatalog = useCallback((id: number) => {
     setTrail([]);
     setSelectedId(id);
-    setMobileShowDetail(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   const handleNavigateEvolution = useCallback((id: number) => {
     setSelectedId(id);
-    setMobileShowDetail(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   const handleJumpTrail = useCallback((index: number) => {
@@ -211,137 +211,130 @@ export default function App() {
   const handleRandom = useCallback(() => {
     setTrail([]);
     setSelectedId(getRandomDigimonId());
-    setMobileShowDetail(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   const inDeck = detail ? deck.some((d) => d.id === detail.id) : false;
 
   return (
-    <div className="min-h-screen bg-[#F2F4F7] text-[#11151C] pb-12">
-      {/* Digivice Header */}
-      <header className="sticky top-0 z-30 bg-[#F2F4F7]/90 backdrop-blur-md border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#11151C] text-sky-400 flex items-center justify-center shrink-0">
-              <Cpu className="w-5 h-5" />
-            </div>
-            <div>
-              <h1
-                className="text-lg font-bold tracking-tight leading-none text-slate-950"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                DigiLine
-              </h1>
-              <p className="text-[11px] text-slate-500 mt-0.5">{copy.subtitle}</p>
-            </div>
-          </div>
-
-          {/* Bilingual ID / EN Switcher */}
-          <div
-            role="group"
-            aria-label="Language switcher"
-            className="inline-flex rounded-xl bg-white border border-slate-200 p-0.5 shadow-2xs"
+    <div className="min-h-screen bg-white text-[#141416] pb-16">
+      {/* Quiet Single-Row Header */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#ECECEF]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setSelectedId(null)}
+            className="text-lg font-bold tracking-tight text-[#141416] cursor-pointer"
           >
+            DigiLine
+          </button>
+
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setLocale("id")}
-              className={`px-2.5 py-1 rounded-lg font-mono text-xs font-bold transition-colors cursor-pointer ${
-                locale === "id"
-                  ? "bg-[#11151C] text-white"
-                  : "text-slate-500 hover:text-slate-900"
-              }`}
+              onClick={() => setDeckOpen(true)}
+              className="px-3 py-1.5 rounded-lg bg-[#F5F5F7] hover:bg-[#EBEBEF] text-xs font-semibold text-[#141416] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              ID
+              <Users className="w-3.5 h-3.5" />
+              <span>
+                {copy.partnerDeckTitle} ({deck.length}/3)
+              </span>
             </button>
-            <button
-              type="button"
-              onClick={() => setLocale("en")}
-              className={`px-2.5 py-1 rounded-lg font-mono text-xs font-bold transition-colors cursor-pointer ${
-                locale === "en"
-                  ? "bg-[#11151C] text-white"
-                  : "text-slate-500 hover:text-slate-900"
-              }`}
+
+            <div
+              role="group"
+              aria-label="Language"
+              className="inline-flex rounded-lg bg-[#F5F5F7] p-0.5 text-xs font-semibold"
             >
-              EN
-            </button>
+              <button
+                type="button"
+                onClick={() => setLocale("id")}
+                className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                  locale === "id"
+                    ? "bg-white text-[#141416] shadow-2xs"
+                    : "text-[#8E8E95] hover:text-[#141416]"
+                }`}
+              >
+                ID
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocale("en")}
+                className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                  locale === "en"
+                    ? "bg-white text-[#141416] shadow-2xs"
+                    : "text-[#8E8E95] hover:text-[#141416]"
+                }`}
+              >
+                EN
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 pt-5 space-y-5">
-        {/* Partner Deck Bar */}
-        <PartnerDeckBar
-          copy={copy}
-          deck={deck}
-          onSelect={handleSelectFromCatalog}
-          onRemove={(id) => setDeck((prev) => prev.filter((d) => d.id !== id))}
-          onClear={() => setDeck([])}
-        />
-
-        {/* Split-View Workspace (Desktop) / Switchable View (Mobile) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div
-            className={`lg:col-span-5 ${
-              mobileShowDetail ? "hidden lg:block" : "block"
-            }`}
-          >
-            <CatalogPanel
-              copy={copy}
-              searchInput={searchInput}
-              onSearchChange={setSearchInput}
-              level={level}
-              onLevelChange={(val) => {
-                setLevel(val);
-                setPage(0);
-              }}
-              attribute={attribute}
-              onAttributeChange={(val) => {
-                setAttribute(val);
-                setPage(0);
-              }}
-              xAntibody={xAntibody}
-              onXAntibodyToggle={() => {
-                setXAntibody((prev) => !prev);
-                setPage(0);
-              }}
-              onResetFilters={handleResetFilters}
-              onRandomClick={handleRandom}
-              items={items}
-              totalElements={totalElements}
-              page={page}
-              totalPages={totalPages}
-              onPageChange={setPage}
-              loading={catalogLoading}
-              error={catalogError}
-              onRetry={() => setCatalogTick((t) => t + 1)}
-              selectedId={selectedId}
-              onSelect={handleSelectFromCatalog}
-            />
-          </div>
-
-          <div
-            className={`lg:col-span-7 lg:sticky lg:top-[76px] ${
-              mobileShowDetail ? "block" : "hidden lg:block"
-            }`}
-          >
-            <DetailPanel
-              copy={copy}
-              detail={detail}
-              loading={detailLoading}
-              error={detailError}
-              onRetry={() => setDetailTick((t) => t + 1)}
-              onBackMobile={() => setMobileShowDetail(false)}
-              inDeck={inDeck}
-              deckFull={deck.length >= 3}
-              onToggleDeck={handleToggleDeck}
-              trail={trail}
-              onNavigateEvolution={handleNavigateEvolution}
-              onJumpTrail={handleJumpTrail}
-              onClearTrail={handleClearTrail}
-            />
-          </div>
-        </div>
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-7">
+        {selectedId === null ? (
+          <CatalogPanel
+            copy={copy}
+            searchInput={searchInput}
+            onSearchChange={setSearchInput}
+            level={level}
+            onLevelChange={(val) => {
+              setLevel(val);
+              setPage(0);
+            }}
+            attribute={attribute}
+            onAttributeChange={(val) => {
+              setAttribute(val);
+              setPage(0);
+            }}
+            xAntibody={xAntibody}
+            onXAntibodyToggle={() => {
+              setXAntibody((prev) => !prev);
+              setPage(0);
+            }}
+            onResetFilters={handleResetFilters}
+            onRandomClick={handleRandom}
+            items={items}
+            totalElements={totalElements}
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            loading={catalogLoading}
+            error={catalogError}
+            onRetry={() => setCatalogTick((t) => t + 1)}
+            onSelect={handleSelectFromCatalog}
+          />
+        ) : (
+          <DetailPanel
+            locale={locale}
+            copy={copy}
+            detail={detail}
+            loading={detailLoading}
+            error={detailError}
+            onRetry={() => setDetailTick((t) => t + 1)}
+            onBack={() => setSelectedId(null)}
+            inDeck={inDeck}
+            deckFull={deck.length >= 3}
+            onToggleDeck={handleToggleDeck}
+            trail={trail}
+            onNavigateEvolution={handleNavigateEvolution}
+            onJumpTrail={handleJumpTrail}
+            onClearTrail={handleClearTrail}
+          />
+        )}
       </main>
+
+      <PartnerDeckBar
+        open={deckOpen}
+        onClose={() => setDeckOpen(false)}
+        copy={copy}
+        deck={deck}
+        onSelect={handleSelectFromCatalog}
+        onRemove={(id) => setDeck((prev) => prev.filter((d) => d.id !== id))}
+        onClear={() => setDeck([])}
+      />
     </div>
   );
 }

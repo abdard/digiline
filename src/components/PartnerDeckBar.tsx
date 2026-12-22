@@ -1,4 +1,4 @@
-import { CheckCircle2, ShieldAlert, Trash2, X } from "lucide-react";
+import { CheckCircle2, ShieldAlert, X } from "lucide-react";
 import {
   analyzePartnerDeck,
   getAttributeStyle,
@@ -6,7 +6,9 @@ import {
 } from "../lib/digimonMeta";
 import type { UiCopy } from "../lib/i18n";
 
-interface PartnerDeckBarProps {
+interface PartnerDeckModalProps {
+  open: boolean;
+  onClose: () => void;
   copy: UiCopy;
   deck: PartnerDeckEntry[];
   onSelect: (id: number) => void;
@@ -15,111 +17,132 @@ interface PartnerDeckBarProps {
 }
 
 export function PartnerDeckBar({
+  open,
+  onClose,
   copy,
   deck,
   onSelect,
   onRemove,
   onClear,
-}: PartnerDeckBarProps) {
+}: PartnerDeckModalProps) {
+  if (!open) return null;
   const coverage = analyzePartnerDeck(deck);
 
   return (
-    <section className="rounded-2xl bg-[#11151C] text-white p-4 shadow-[0_6px_20px_rgba(15,23,42,0.12)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2.5">
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-sky-400">
-            {copy.partnerDeckTitle} ({deck.length}/3)
-          </span>
-
-          {deck.length > 0 && (
-            <span
-              className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${
-                coverage.isBalanced
-                  ? "bg-emerald-500/20 text-emerald-300"
-                  : "bg-amber-500/15 text-amber-300"
-              }`}
-            >
-              {coverage.isBalanced ? (
-                <>
-                  <CheckCircle2 className="w-3 h-3" />
-                  <span>{copy.deckBalanced}</span>
-                </>
-              ) : (
-                <>
-                  <ShieldAlert className="w-3 h-3" />
-                  <span>
-                    {copy.deckMissingPrefix} {coverage.missingCore.join(", ")}
-                  </span>
-                </>
-              )}
-            </span>
-          )}
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/30 p-0 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white border border-[#ECECEF] p-5 sm:p-6 shadow-xl space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold text-[#141416]">
+              {copy.partnerDeckTitle} ({deck.length}/3)
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#686870] hover:bg-[#F5F5F7] cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         {deck.length > 0 && (
-          <button
-            type="button"
-            onClick={onClear}
-            className="text-[11px] text-slate-400 hover:text-rose-400 inline-flex items-center gap-1 transition-colors cursor-pointer"
+          <div
+            className={`rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center gap-2 ${
+              coverage.isBalanced
+                ? "bg-emerald-50 text-emerald-800"
+                : "bg-amber-50 text-amber-800"
+            }`}
           >
-            <Trash2 className="w-3 h-3" />
-            <span>{copy.clearDeck}</span>
-          </button>
+            {coverage.isBalanced ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{copy.deckBalanced}</span>
+              </>
+            ) : (
+              <>
+                <ShieldAlert className="w-4 h-4 shrink-0" />
+                <span>
+                  {copy.deckMissingPrefix} {coverage.missingCore.join(", ")}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+
+        {deck.length === 0 ? (
+          <p className="text-sm text-[#686870] py-6 text-center">
+            {copy.deckEmptyHint}
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {deck.map((entry) => {
+              const style = getAttributeStyle(entry.attribute);
+              return (
+                <div
+                  key={entry.id}
+                  className="flex items-center gap-3 p-2.5 rounded-xl border border-[#ECECEF]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelect(entry.id);
+                      onClose();
+                    }}
+                    className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
+                  >
+                    <img
+                      src={entry.image}
+                      alt={entry.name}
+                      className="w-11 h-11 object-contain shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#141416] truncate">
+                        {entry.name}
+                      </p>
+                      <p className="text-xs text-[#686870] flex items-center gap-1.5">
+                        <span
+                          className="w-2 h-2 rounded-full inline-block"
+                          style={{ backgroundColor: style.dotHex }}
+                        />
+                        {entry.attribute}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onRemove(entry.id)}
+                    aria-label={`Remove ${entry.name}`}
+                    className="w-7 h-7 rounded-lg text-[#8E8E95] hover:text-[#141416] hover:bg-[#F5F5F7] flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {deck.length > 0 && (
+          <div className="pt-2 border-t border-[#ECECEF] flex justify-end">
+            <button
+              type="button"
+              onClick={onClear}
+              className="text-xs font-medium text-rose-600 hover:text-rose-800 cursor-pointer"
+            >
+              {copy.clearDeck}
+            </button>
+          </div>
         )}
       </div>
-
-      {deck.length === 0 ? (
-        <p className="text-xs text-slate-400">{copy.deckEmptyHint}</p>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          {deck.map((entry) => {
-            const style = getAttributeStyle(entry.attribute);
-            return (
-              <div
-                key={entry.id}
-                className="flex items-center gap-2.5 p-2 rounded-xl bg-white/6 border border-white/10"
-              >
-                <button
-                  type="button"
-                  onClick={() => onSelect(entry.id)}
-                  className="flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-pointer"
-                >
-                  <div className="w-9 h-9 rounded-lg bg-white p-1 shrink-0 flex items-center justify-center">
-                    {entry.image && (
-                      <img
-                        src={entry.image}
-                        alt={entry.name}
-                        className="w-full h-full object-contain"
-                      />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-white truncate">
-                      {entry.name}
-                    </p>
-                    <p className="text-[10px] font-mono text-slate-400 flex items-center gap-1.5">
-                      <span
-                        className="w-1.5 h-1.5 rounded-full inline-block"
-                        style={{ backgroundColor: style.dotHex }}
-                      />
-                      <span>{entry.attribute}</span>
-                    </p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onRemove(entry.id)}
-                  aria-label={`Remove ${entry.name}`}
-                  className="w-6 h-6 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
+    </div>
   );
 }

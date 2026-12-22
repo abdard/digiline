@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, GitBranch, Search, X } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import type { DigimonEvolutionNode } from "../lib/digiApi";
 import type { UiCopy } from "../lib/i18n";
 
@@ -51,70 +51,56 @@ export function EvolutionNavigator({
   const hasMore = filtered.length > COMPACT_LIMIT;
 
   return (
-    <div className="rounded-2xl bg-slate-50/90 border border-slate-200/90 p-4 space-y-3.5">
-      {/* Breadcrumb Digivolution Trail */}
-      {trail.length > 0 && (
-        <div className="pb-3 border-b border-slate-200/80">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <GitBranch className="w-3.5 h-3.5 text-sky-600" />
-              {copy.evolutionTrailTitle}
-            </span>
-            {trail.length > 1 && (
-              <button
-                type="button"
-                onClick={onClearTrail}
-                className="text-[11px] text-slate-400 hover:text-slate-700 flex items-center gap-0.5 cursor-pointer"
-              >
-                <X className="w-3 h-3" />
-                <span>{copy.clearTrail}</span>
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {trail.map((step, idx) => {
-              const isCurrent = step.id === currentId && idx === trail.length - 1;
-              return (
-                <div key={`${step.id}-${idx}`} className="flex items-center gap-1.5">
-                  {idx > 0 && <ArrowRight className="w-3 h-3 text-slate-400" />}
-                  <button
-                    type="button"
-                    onClick={() => onJumpTrail(idx)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                      isCurrent
-                        ? "bg-[#11151C] text-white"
-                        : "bg-white border border-slate-200 text-slate-700 hover:border-slate-400"
-                    }`}
-                  >
-                    {step.name}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+    <div className="space-y-5">
+      {/* Breadcrumb Trail (only shown when user has traced 2+ steps) */}
+      {trail.length > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs pb-4 border-b border-[#ECECEF]">
+          <span className="text-[#8E8E95] mr-1">{copy.evolutionTrailTitle}:</span>
+          {trail.map((step, idx) => {
+            const isCurrent = step.id === currentId && idx === trail.length - 1;
+            return (
+              <div key={`${step.id}-${idx}`} className="flex items-center gap-1">
+                {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-[#B4B4BC]" />}
+                <button
+                  type="button"
+                  onClick={() => onJumpTrail(idx)}
+                  className={`px-2 py-0.5 rounded-md font-medium transition-colors cursor-pointer ${
+                    isCurrent
+                      ? "bg-[#141416] text-white"
+                      : "text-[#141416] hover:bg-[#F5F5F7]"
+                  }`}
+                >
+                  {step.name}
+                </button>
+              </div>
+            );
+          })}
+          <button
+            type="button"
+            onClick={onClearTrail}
+            className="ml-auto text-[#8E8E95] hover:text-[#141416] cursor-pointer"
+          >
+            {copy.clearTrail}
+          </button>
         </div>
       )}
 
-      {/* Prior / Next Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-xl bg-slate-200/70 p-1">
+      {/* Prior / Next Segmented Control + Branch Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl bg-[#F5F5F7] p-1">
           <button
             type="button"
             onClick={() => {
               setTab("prior");
               setExpanded(false);
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               tab === "prior"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-[#141416] shadow-2xs"
+                : "text-[#686870] hover:text-[#141416]"
             }`}
           >
-            {copy.priorEvolutions}{" "}
-            <span className="font-mono text-[11px] opacity-65">
-              ({priorEvolutions.length})
-            </span>
+            {copy.priorEvolutions} ({priorEvolutions.length})
           </button>
 
           <button
@@ -123,28 +109,25 @@ export function EvolutionNavigator({
               setTab("next");
               setExpanded(false);
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               tab === "next"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-[#141416] shadow-2xs"
+                : "text-[#686870] hover:text-[#141416]"
             }`}
           >
-            {copy.nextEvolutions}{" "}
-            <span className="font-mono text-[11px] opacity-65">
-              ({nextEvolutions.length})
-            </span>
+            {copy.nextEvolutions} ({nextEvolutions.length})
           </button>
         </div>
 
         {activeList.length > 6 && (
-          <div className="relative flex-1 min-w-[160px] max-w-[230px]">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative flex-1 min-w-[180px] max-w-[260px]">
+            <Search className="w-3.5 h-3.5 text-[#8E8E95] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder={copy.searchEvolutionPlaceholder}
-              className="w-full pl-8 pr-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#F5F5F7] text-xs text-[#141416] placeholder:text-[#8E8E95] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0066CC]/25"
             />
           </div>
         )}
@@ -152,12 +135,10 @@ export function EvolutionNavigator({
 
       {/* Evolution Cards */}
       {visible.length === 0 ? (
-        <p className="text-xs text-slate-400 py-4 text-center">
-          {copy.noEvolutions}
-        </p>
+        <p className="text-sm text-[#8E8E95] py-6">{copy.noEvolutions}</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             {visible.map((node, idx) => (
               <button
                 key={`${node.id}-${idx}`}
@@ -167,28 +148,29 @@ export function EvolutionNavigator({
                   setExpanded(false);
                   onNavigateEvolution(node.id);
                 }}
-                className="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-slate-200/90 hover:border-sky-500 hover:bg-sky-50/30 transition-all text-left cursor-pointer group"
+                className="flex items-center gap-3 p-2.5 rounded-xl border border-[#ECECEF] bg-white hover:border-[#141416] transition-colors text-left cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-lg bg-slate-50 p-1 shrink-0 flex items-center justify-center overflow-hidden">
+                <div className="w-11 h-11 shrink-0 flex items-center justify-center overflow-hidden">
                   {node.image && (
                     <img
                       src={node.image}
                       alt={node.digimon}
                       loading="lazy"
-                      className="w-full h-full object-contain group-hover:scale-105 transition-transform"
+                      decoding="async"
+                      className="w-full h-full object-contain"
                     />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-slate-900 truncate">
+                  <p className="text-xs font-semibold text-[#141416] truncate">
                     {node.digimon}
                   </p>
                   {node.condition && (
                     <p
                       title={node.condition}
-                      className="text-[10px] text-slate-500 truncate mt-0.5"
+                      className="text-[11px] text-[#8E8E95] truncate mt-0.5"
                     >
-                      {copy.conditionLabel}: {node.condition}
+                      {node.condition}
                     </p>
                   )}
                 </div>
@@ -200,7 +182,7 @@ export function EvolutionNavigator({
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
-              className="w-full py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:text-slate-950 hover:border-slate-300 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-[#E4E4E8] text-xs font-semibold text-[#141416] hover:bg-[#F5F5F7] transition-colors cursor-pointer"
             >
               {expanded
                 ? copy.showLessEvolutions
