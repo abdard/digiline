@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   analyzePartnerDeck,
+  compareAttributes,
   formatDualLevel,
   getAttributeMatchup,
 } from "./digimonMeta";
@@ -32,6 +33,13 @@ describe("DigiLine metadata helpers", () => {
       strongAgainst: null,
       weakAgainst: null,
     });
+  });
+
+  it("compares two Digimon attributes accurately", () => {
+    expect(compareAttributes("Vaccine", "Virus")).toBe("A");
+    expect(compareAttributes("Vaccine", "Data")).toBe("B");
+    expect(compareAttributes("Virus", "Data")).toBe("A");
+    expect(compareAttributes("Vaccine", "Free")).toBe("neutral");
   });
 
   it("analyzes Partner Deck attribute coverage", () => {

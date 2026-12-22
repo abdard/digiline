@@ -82,12 +82,33 @@ export function getAttributeMatchup(attribute?: string): AttributeMatchup {
   return { strongAgainst: null, weakAgainst: null };
 }
 
+export function compareAttributes(
+  attrA?: string,
+  attrB?: string
+): "A" | "B" | "neutral" {
+  const matchA = getAttributeMatchup(attrA);
+  const b = (attrB ?? "").toLowerCase();
+  if (matchA.strongAgainst && matchA.strongAgainst.toLowerCase() === b) {
+    return "A";
+  }
+  if (matchA.weakAgainst && matchA.weakAgainst.toLowerCase() === b) {
+    return "B";
+  }
+  return "neutral";
+}
+
 export interface PartnerDeckEntry {
   id: number;
   name: string;
   image: string;
   attribute: string;
   level: string;
+}
+
+export interface SavedEvolutionLine {
+  id: string;
+  steps: Array<{ id: number; name: string }>;
+  savedAt: string;
 }
 
 export interface DeckCoverage {

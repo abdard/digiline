@@ -20,6 +20,12 @@ export interface UiCopy {
   backToCatalog: string;
   copyLink: string;
   linkCopied: string;
+  compareButton: string;
+  compareTitle: string;
+  compareSearchPlaceholder: string;
+  comparePickHint: string;
+  compareAdvantage: string;
+  compareNeutral: string;
   addToDeck: string;
   removeFromDeck: string;
   deckFull: string;
@@ -32,6 +38,7 @@ export interface UiCopy {
   weakAgainst: string;
   neutralMatchup: string;
   fieldsTitle: string;
+  fieldClickHint: string;
   loreTitle: string;
   translatingNote: string;
   translatedBadge: string;
@@ -40,6 +47,10 @@ export interface UiCopy {
   showAllSkills: string;
   showLessSkills: string;
   evolutionTrailTitle: string;
+  saveTrail: string;
+  trailSaved: string;
+  savedLinesTitle: string;
+  noSavedLines: string;
   clearTrail: string;
   priorEvolutions: string;
   nextEvolutions: string;
@@ -53,6 +64,7 @@ export interface UiCopy {
   deckMissingPrefix: string;
   deckEmptyHint: string;
   exportDeckPng: string;
+  exportingPng: string;
   clearDeck: string;
   totalEntries: string;
 }
@@ -78,6 +90,12 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     backToCatalog: "Kembali ke Katalog",
     copyLink: "Salin Link",
     linkCopied: "Tersalin",
+    compareButton: "Bandingkan",
+    compareTitle: "Bandingkan Digimon",
+    compareSearchPlaceholder: "Cari Digimon pembanding...",
+    comparePickHint: "Cari dan pilih Digimon kedua untuk dibandingkan berdampingan.",
+    compareAdvantage: "Unggul Attribute",
+    compareNeutral: "Matchup Attribute Netral",
     addToDeck: "Simpan ke Deck",
     removeFromDeck: "Di Partner Deck",
     deckFull: "Deck Penuh (3/3)",
@@ -90,6 +108,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     weakAgainst: "Lemah vs",
     neutralMatchup: "Netral terhadap segitiga Vaccine / Virus / Data",
     fieldsTitle: "Fields",
+    fieldClickHint: "klik untuk info",
     loreTitle: "Profil & Lore",
     translatingNote: "Menerjemahkan deskripsi ke Bahasa Indonesia...",
     translatedBadge: "ID · Terjemahan Otomatis",
@@ -98,6 +117,10 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     showAllSkills: "Lihat semua",
     showLessSkills: "Ringkas",
     evolutionTrailTitle: "Jejak Digivolution",
+    saveTrail: "Simpan Jalur",
+    trailSaved: "Tersimpan",
+    savedLinesTitle: "Jalur Evolusi Tersimpan",
+    noSavedLines: "Belum ada jalur evolusi tersimpan. Telusuri cabang Digivolution lalu klik Simpan Jalur.",
     clearTrail: "Reset",
     priorEvolutions: "Prior Evolutions",
     nextEvolutions: "Next Evolutions",
@@ -111,6 +134,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     deckMissingPrefix: "Kurang Attribute:",
     deckEmptyHint: "Pilih sampai 3 Digimon partner untuk cek keseimbangan Attribute.",
     exportDeckPng: "Unduh Kartu PNG",
+    exportingPng: "Menyiapkan PNG...",
     clearDeck: "Kosongkan",
     totalEntries: "entri",
   },
@@ -134,6 +158,12 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     backToCatalog: "Back to Catalog",
     copyLink: "Copy Link",
     linkCopied: "Copied",
+    compareButton: "Compare",
+    compareTitle: "Compare Digimon",
+    compareSearchPlaceholder: "Search second Digimon...",
+    comparePickHint: "Search and select a second Digimon to compare side by side.",
+    compareAdvantage: "Attribute Advantage",
+    compareNeutral: "Neutral Attribute Matchup",
     addToDeck: "Add to Deck",
     removeFromDeck: "In Partner Deck",
     deckFull: "Deck Full (3/3)",
@@ -146,6 +176,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     weakAgainst: "Weak vs",
     neutralMatchup: "Neutral against the Vaccine / Virus / Data triangle",
     fieldsTitle: "Fields",
+    fieldClickHint: "click for info",
     loreTitle: "Profile & Lore",
     translatingNote: "Translating...",
     translatedBadge: "EN · Official",
@@ -154,6 +185,10 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     showAllSkills: "Show all",
     showLessSkills: "Show less",
     evolutionTrailTitle: "Digivolution Trail",
+    saveTrail: "Save Line",
+    trailSaved: "Saved",
+    savedLinesTitle: "Saved Evolution Lines",
+    noSavedLines: "No saved lines yet. Trace a Digivolution path and click Save Line.",
     clearTrail: "Reset",
     priorEvolutions: "Prior Evolutions",
     nextEvolutions: "Next Evolutions",
@@ -167,6 +202,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     deckMissingPrefix: "Missing Attribute:",
     deckEmptyHint: "Pick up to 3 partner Digimon to analyze Attribute balance.",
     exportDeckPng: "Download PNG Card",
+    exportingPng: "Rendering PNG...",
     clearDeck: "Clear",
     totalEntries: "entries",
   },

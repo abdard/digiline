@@ -6,6 +6,25 @@ import {
 } from "./digimonMeta";
 import type { Locale } from "./i18n";
 
+function loadCorsSafeImage(url: string): Promise<HTMLImageElement | null> {
+  if (!url) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const timer = setTimeout(() => resolve(null), 5000);
+    img.onload = () => {
+      clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      resolve(null);
+    };
+    // CORS-safe proxy so Digi-API artwork renders cleanly onto canvas without tainting
+    img.src = `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=240&h=240&fit=contain&output=png`;
+  });
+}
+
 export async function downloadPartnerDeckPng(
   deck: PartnerDeckEntry[],
   locale: Locale
@@ -14,6 +33,10 @@ export async function downloadPartnerDeckPng(
   if ("fonts" in document) {
     await document.fonts.ready;
   }
+
+  const loadedImages = await Promise.all(
+    deck.map((entry) => loadCorsSafeImage(entry.image))
+  );
 
   const width = 1080;
   const height = 1080;
@@ -29,7 +52,6 @@ export async function downloadPartnerDeckPng(
   ctx.fillStyle = "#FFFFFF";
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle frame
   ctx.strokeStyle = "#E6E6EA";
   ctx.lineWidth = 3;
   ctx.strokeRect(48, 48, width - 96, height - 96);
@@ -38,10 +60,10 @@ export async function downloadPartnerDeckPng(
   ctx.fillStyle = "#141416";
   ctx.font = '700 48px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = "left";
-  ctx.fillText("DigiLine — Partner Deck", 96, 150);
+  ctx.fillText("DigiLine — Partner Deck", 96, 148);
 
-  ctx.fillStyle = "#686870";
-  ctx.font = '500 26px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillStyle = coverage.isBalanced ? "#047857" : "#B45309";
+  ctx.font = '600 25px "Plus Jakarta Sans", system-ui, sans-serif';
   const statusText = coverage.isBalanced
     ? locale === "id"
       ? "Segitiga Vaccine / Virus / Data lengkap"
@@ -49,58 +71,83 @@ export async function downloadPartnerDeckPng(
     : locale === "id"
       ? `Belum ada Attribute: ${coverage.missingCore.join(", ")}`
       : `Missing Attribute: ${coverage.missingCore.join(", ")}`;
-  ctx.fillText(statusText, 96, 198);
+  ctx.fillText(statusText, 96, 194);
 
-  // Divider
   ctx.fillStyle = "#ECECEF";
-  ctx.fillRect(96, 236, width - 192, 2);
+  ctx.fillRect(96, 232, width - 192, 2);
 
-  // Partner Rows (clean editorial list)
-  let y = 310;
+  // Partner Rows with real Digimon artwork
+  let y = 286;
   for (let i = 0; i < deck.length; i++) {
     const entry = deck[i];
     const style = getAttributeStyle(entry.attribute);
+    const img = loadedImages[i];
 
-    // Row card
     ctx.fillStyle = "#F7F7F8";
     ctx.beginPath();
-    ctx.roundRect(96, y, width - 192, 180, 24);
+    ctx.roundRect(96, y, width - 192, 196, 24);
     ctx.fill();
 
-    // Attribute accent pill
+    // Artwork container
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.roundRect(122, y + 22, 152, 152, 18);
+    ctx.fill();
+
+    if (img) {
+      const pad = 12;
+      const box = 152 - pad * 2;
+      const ratio = Math.min(box / img.width, box / img.height);
+      const dw = img.width * ratio;
+      const dh = img.height * ratio;
+      const dx = 122 + (152 - dw) / 2;
+      const dy = y + 22 + (152 - dh) / 2;
+      ctx.drawImage(img, dx, dy, dw, dh);
+    } else {
+      ctx.fillStyle = style.dotHex;
+      ctx.font = '700 44px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText(entry.name.slice(0, 2).toUpperCase(), 198, y + 114);
+      ctx.textAlign = "left";
+    }
+
+    // Text metadata
+    const textX = 304;
+    ctx.fillStyle = "#8E8E95";
+    ctx.font = '600 21px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(
+      `Partner 0${i + 1} / #${String(entry.id).padStart(4, "0")}`,
+      textX,
+      y + 66
+    );
+
+    ctx.fillStyle = "#141416";
+    ctx.font = '700 38px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(entry.name, textX, y + 116);
+
+    // Attribute dot + Level
     ctx.fillStyle = style.dotHex;
     ctx.beginPath();
-    ctx.roundRect(128, y + 36, 12, 108, 6);
+    ctx.arc(textX + 8, y + 150, 7, 0, Math.PI * 2);
     ctx.fill();
 
-    // Slot index
-    ctx.fillStyle = "#8E8E95";
-    ctx.font = '600 22px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(`PARTNER 0${i + 1} · #${String(entry.id).padStart(4, "0")}`, 168, y + 66);
-
-    // Name
-    ctx.fillStyle = "#141416";
-    ctx.font = '700 40px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(entry.name, 168, y + 116);
-
-    // Level & Attribute
     ctx.fillStyle = "#52525B";
     ctx.font = '600 24px "Plus Jakarta Sans", system-ui, sans-serif';
     const meta = [
-      entry.level ? formatDualLevel(entry.level) : "",
       entry.attribute,
+      entry.level ? formatDualLevel(entry.level) : "",
     ]
       .filter(Boolean)
       .join(" · ");
-    ctx.fillText(meta, 168, y + 154);
+    ctx.fillText(meta, textX + 26, y + 158);
 
-    y += 212;
+    y += 220;
   }
 
   // Footer
   ctx.fillStyle = "#8E8E95";
   ctx.font = '500 22px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText("digiline · digi-api.com", 96, height - 96);
+  ctx.fillText("DigiLine · digi-api.com", 96, height - 92);
 
   const link = document.createElement("a");
   link.download = "digiline-partner-deck.png";

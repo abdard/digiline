@@ -26,6 +26,13 @@ export interface DigimonField {
   image: string;
 }
 
+export interface FieldDetail {
+  id: number;
+  name: string;
+  description: string;
+  image: string;
+}
+
 export interface DigimonSkill {
   id: number;
   skill: string;
@@ -99,6 +106,7 @@ interface RawDetailResponse {
 }
 
 const detailCache = new Map<number, DigimonDetail>();
+const fieldCache = new Map<string, FieldDetail>();
 
 function pickDescription(
   descriptions?: Array<{ language?: string; description?: string }>
@@ -145,7 +153,7 @@ export async function fetchDigimonList(
 ): Promise<DigimonListResponse> {
   const params = new URLSearchParams();
   params.set("page", String(query.page ?? 0));
-  params.set("pageSize", String(query.pageSize ?? 18));
+  params.set("pageSize", String(query.pageSize ?? 20));
 
   if (query.name?.trim()) params.set("name", query.name.trim());
   if (query.level) params.set("level", query.level);
@@ -216,6 +224,40 @@ export async function fetchDigimonDetail(
 
   detailCache.set(id, detail);
   return detail;
+}
+
+export async function fetchFieldDetail(
+  fieldName: string,
+  signal?: AbortSignal
+): Promise<FieldDetail | null> {
+  const key = fieldName.trim().toLowerCase();
+  const cached = fieldCache.get(key);
+  if (cached) return cached;
+
+  try {
+    const res = await fetch(
+      `${API_BASE}/field/${encodeURIComponent(fieldName.trim())}`,
+      { signal }
+    );
+    if (!res.ok) return null;
+    const raw = (await res.json()) as {
+      id?: number;
+      name?: string;
+      description?: string;
+      href?: string;
+    };
+    if (!raw.name) return null;
+    const info: FieldDetail = {
+      id: raw.id ?? 0,
+      name: raw.name,
+      description: raw.description ?? "",
+      image: raw.href ?? "",
+    };
+    fieldCache.set(key, info);
+    return info;
+  } catch {
+    return null;
+  }
 }
 
 export function getRandomDigimonId(): number {

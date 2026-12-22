@@ -32,6 +32,55 @@ function persistCache(): void {
   }
 }
 
+async function fetchGoogleTranslate(
+  text: string,
+  signal?: AbortSignal
+): Promise<string | null> {
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=id&dt=t&q=${encodeURIComponent(
+      text
+    )}`;
+    const res = await fetch(url, { signal });
+    if (!res.ok) return null;
+
+    const data = (await res.json()) as unknown[];
+    const segments = Array.isArray(data[0]) ? data[0] : [];
+    const translated = segments
+      .map((seg) => (Array.isArray(seg) && typeof seg[0] === "string" ? seg[0] : ""))
+      .join("")
+      .trim();
+
+    return translated || null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchMyMemoryFallback(
+  text: string,
+  signal?: AbortSignal
+): Promise<string | null> {
+  // MyMemory GET supports up to ~500 chars cleanly
+  if (text.length > 480) return null;
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+      text
+    )}&langpair=en|id`;
+    const res = await fetch(url, { signal });
+    if (!res.ok) return null;
+
+    const json = (await res.json()) as {
+      responseData?: { translatedText?: string };
+      responseStatus?: number;
+    };
+    if (json.responseStatus !== 200) return null;
+    const translated = json.responseData?.translatedText?.trim();
+    return translated || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function translateEnToId(
   text: string,
   signal?: AbortSignal
@@ -43,27 +92,15 @@ export async function translateEnToId(
   const cached = memoryCache.get(clean);
   if (cached) return cached;
 
-  try {
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=id&dt=t&q=${encodeURIComponent(
-      clean
-    )}`;
-    const res = await fetch(url, { signal });
-    if (!res.ok) return clean;
+  const translated =
+    (await fetchGoogleTranslate(clean, signal)) ??
+    (await fetchMyMemoryFallback(clean, signal));
 
-    const data = (await res.json()) as unknown[];
-    const segments = Array.isArray(data[0]) ? data[0] : [];
-    const translated = segments
-      .map((seg) => (Array.isArray(seg) && typeof seg[0] === "string" ? seg[0] : ""))
-      .join("")
-      .trim();
+  if (!translated) return clean;
 
-    if (!translated) return clean;
-    memoryCache.set(clean, translated);
-    persistCache();
-    return translated;
-  } catch {
-    return clean;
-  }
+  memoryCache.set(clean, translated);
+  persistCache();
+  return translated;
 }
 
 export async function translateBatchToId(
@@ -89,7 +126,6 @@ export async function translateBatchToId(
 
   if (pendingIndices.length === 0) return result;
 
-  // Deduplicate identical strings (common in evolution conditions)
   const uniqueMap = new Map<string, number[]>();
   for (const idx of pendingIndices) {
     const original = result[idx];
@@ -120,7 +156,6 @@ export async function translateBatchToId(
         }
       });
     } else {
-      // Safe fallback if separator shifted
       await Promise.all(
         chunk.map(async (origText) => {
           const tr = await translateEnToId(origText, signal);
