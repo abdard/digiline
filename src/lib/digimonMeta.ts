@@ -4,12 +4,12 @@ export interface LevelOption {
 }
 
 export const LEVEL_OPTIONS: LevelOption[] = [
-  { apiValue: "Baby I", dualLabel: "Baby I · Fresh" },
-  { apiValue: "Baby II", dualLabel: "Baby II · In-Training" },
-  { apiValue: "Child", dualLabel: "Child · Rookie" },
-  { apiValue: "Adult", dualLabel: "Adult · Champion" },
-  { apiValue: "Perfect", dualLabel: "Perfect · Ultimate" },
-  { apiValue: "Ultimate", dualLabel: "Ultimate · Mega" },
+  { apiValue: "Baby I", dualLabel: "Baby I (Fresh)" },
+  { apiValue: "Baby II", dualLabel: "Baby II (In-Training)" },
+  { apiValue: "Child", dualLabel: "Child (Rookie)" },
+  { apiValue: "Adult", dualLabel: "Adult (Champion)" },
+  { apiValue: "Perfect", dualLabel: "Perfect (Ultimate)" },
+  { apiValue: "Ultimate", dualLabel: "Ultimate (Mega)" },
   { apiValue: "Armor", dualLabel: "Armor" },
   { apiValue: "Hybrid", dualLabel: "Hybrid" },
 ];
@@ -34,7 +34,6 @@ export const ATTRIBUTE_OPTIONS = [
 
 export interface AttributeStyle {
   badgeClass: string;
-  accentBarClass: string;
   dotHex: string;
 }
 
@@ -43,35 +42,30 @@ export function getAttributeStyle(attribute?: string): AttributeStyle {
   if (key === "vaccine") {
     return {
       badgeClass: "bg-sky-50 text-sky-800 border-sky-200",
-      accentBarClass: "bg-sky-600",
-      dotHex: "#0284C7",
+      dotHex: "#0066CC",
     };
   }
   if (key === "virus") {
     return {
       badgeClass: "bg-rose-50 text-rose-800 border-rose-200",
-      accentBarClass: "bg-rose-600",
-      dotHex: "#E11D48",
+      dotHex: "#D92D20",
     };
   }
   if (key === "data") {
     return {
       badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
-      accentBarClass: "bg-amber-500",
       dotHex: "#D97706",
     };
   }
   if (key === "free") {
     return {
       badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
-      accentBarClass: "bg-emerald-600",
       dotHex: "#059669",
     };
   }
   return {
     badgeClass: "bg-zinc-100 text-zinc-700 border-zinc-200",
-    accentBarClass: "bg-zinc-600",
-    dotHex: "#52525B",
+    dotHex: "#71717A",
   };
 }
 

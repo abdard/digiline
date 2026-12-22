@@ -3,6 +3,7 @@ export type Locale = "id" | "en";
 export interface UiCopy {
   subtitle: string;
   searchPlaceholder: string;
+  quickStarters: string;
   allLevels: string;
   allAttributes: string;
   xAntibodyOnly: string;
@@ -23,12 +24,17 @@ export interface UiCopy {
   removeFromDeck: string;
   deckFull: string;
   releaseYear: string;
+  tabEvolution: string;
+  tabProfile: string;
+  tabSkills: string;
   attributeTriangleTitle: string;
   strongAgainst: string;
   weakAgainst: string;
   neutralMatchup: string;
   fieldsTitle: string;
   loreTitle: string;
+  translatingNote: string;
+  translatedBadge: string;
   noLore: string;
   skillsTitle: string;
   showAllSkills: string;
@@ -50,101 +56,113 @@ export interface UiCopy {
   totalEntries: string;
 }
 
-// Note: Official Digimon terminology (Level, Attribute, Field, Skill, Evolution names)
-// stays authentic and untouched in both ID and EN modes.
+// Note: Official Digimon terminology (Digimon names, Level, Attribute, Field,
+// Skill names, Prior/Next Evolutions) stays authentic in both ID and EN modes.
 export const UI_COPY: Record<Locale, UiCopy> = {
   id: {
-    subtitle: "Penjelajah Digivolution & Partner Deck",
-    searchPlaceholder: "Cari Digimon (mis. Agumon, Gabumon, Omegamon)...",
+    subtitle: "Digivice Terminal · Penjelajah Digivolution",
+    searchPlaceholder: "Cari Digimon (Agumon, Omegamon, Beelzemon)...",
+    quickStarters: "Favorit:",
     allLevels: "Semua Level",
     allAttributes: "Semua Attribute",
     xAntibodyOnly: "X-Antibody",
     randomDigimon: "Acak",
     resetFilter: "Reset",
-    loadingCatalog: "Memuat katalog Digimon...",
-    loadingDetail: "Membaca data Digivice...",
+    loadingCatalog: "Memuat database Digital World...",
+    loadingDetail: "Memindai data Digivice...",
     emptyCatalog: "Tidak ada Digimon yang cocok dengan filter ini.",
     errorFetch: "Gagal mengambil data dari Digi-API.",
     retry: "Coba lagi",
-    pageLabel: "Halaman",
-    prevPage: "Sebelumnya",
-    nextPage: "Berikutnya",
-    selectPromptTitle: "Pilih Digimon untuk memulai",
+    pageLabel: "Hal",
+    prevPage: "Prev",
+    nextPage: "Next",
+    selectPromptTitle: "Pilih Digimon untuk dipindai",
     selectPromptDesc:
-      "Klik kartu di katalog untuk melihat detail Attribute, Field, Skills, dan menelusuri cabang Digivolution.",
+      "Klik kartu di katalog atau pintasan favorit untuk memindai Attribute, Fields, Skills, dan jalur Digivolution.",
     backToCatalog: "Kembali ke Katalog",
-    addToDeck: "Tambah ke Partner Deck",
-    removeFromDeck: "Hapus dari Deck",
+    addToDeck: "Simpan ke Deck",
+    removeFromDeck: "Di Partner Deck",
     deckFull: "Deck Penuh (3/3)",
     releaseYear: "Rilis",
+    tabEvolution: "Digivolution",
+    tabProfile: "Profil & Lore",
+    tabSkills: "Skills",
     attributeTriangleTitle: "Segitiga Attribute",
-    strongAgainst: "Unggul melawan",
-    weakAgainst: "Lemah melawan",
+    strongAgainst: "Unggul vs",
+    weakAgainst: "Lemah vs",
     neutralMatchup: "Netral terhadap segitiga Vaccine / Virus / Data",
     fieldsTitle: "Fields",
     loreTitle: "Profil & Lore",
+    translatingNote: "Menerjemahkan deskripsi ke Bahasa Indonesia...",
+    translatedBadge: "ID · Terjemahan Otomatis",
     noLore: "Deskripsi lore belum tersedia di Digi-API.",
     skillsTitle: "Skills",
     showAllSkills: "Lihat semua",
     showLessSkills: "Ringkas",
     evolutionTrailTitle: "Jejak Digivolution",
-    clearTrail: "Bersihkan jejak",
+    clearTrail: "Reset jejak",
     priorEvolutions: "Prior Evolutions",
     nextEvolutions: "Next Evolutions",
     searchEvolutionPlaceholder: "Filter cabang evolusi...",
     noEvolutions: "Tidak ada data cabang evolusi.",
     showAllEvolutions: "Tampilkan semua",
-    showLessEvolutions: "Tampilkan ringkas",
+    showLessEvolutions: "Ringkas",
     conditionLabel: "Syarat",
     partnerDeckTitle: "Partner Deck",
-    deckBalanced: "Cakupan Vaccine / Virus / Data seimbang!",
-    deckMissingPrefix: "Belum ada Attribute:",
-    deckEmptyHint: "Pilih hingga 3 Digimon partner untuk cek keseimbangan tim.",
+    deckBalanced: "Segitiga Vaccine / Virus / Data lengkap!",
+    deckMissingPrefix: "Kurang Attribute:",
+    deckEmptyHint: "Pilih sampai 3 Digimon partner untuk cek keseimbangan Attribute.",
     clearDeck: "Kosongkan",
     totalEntries: "entri",
   },
   en: {
-    subtitle: "Digivolution Explorer & Partner Deck",
-    searchPlaceholder: "Search Digimon (e.g. Agumon, Gabumon, Omegamon)...",
+    subtitle: "Digivice Terminal · Digivolution Explorer",
+    searchPlaceholder: "Search Digimon (Agumon, Omegamon, Beelzemon)...",
+    quickStarters: "Popular:",
     allLevels: "All Levels",
     allAttributes: "All Attributes",
     xAntibodyOnly: "X-Antibody",
     randomDigimon: "Random",
     resetFilter: "Reset",
-    loadingCatalog: "Loading Digimon catalog...",
-    loadingDetail: "Reading Digivice entry...",
+    loadingCatalog: "Loading Digital World database...",
+    loadingDetail: "Scanning Digivice entry...",
     emptyCatalog: "No Digimon matched your current filters.",
     errorFetch: "Failed to fetch data from Digi-API.",
     retry: "Retry",
     pageLabel: "Page",
     prevPage: "Prev",
     nextPage: "Next",
-    selectPromptTitle: "Select a Digimon to inspect",
+    selectPromptTitle: "Select a Digimon to scan",
     selectPromptDesc:
-      "Pick any card from the catalog to inspect its Attribute, Fields, Skills, and trace branching Digivolutions.",
+      "Pick any card from the catalog or quick starters to inspect Attribute, Fields, Skills, and Digivolution branches.",
     backToCatalog: "Back to Catalog",
-    addToDeck: "Add to Partner Deck",
-    removeFromDeck: "Remove from Deck",
+    addToDeck: "Add to Deck",
+    removeFromDeck: "In Partner Deck",
     deckFull: "Deck Full (3/3)",
     releaseYear: "Released",
+    tabEvolution: "Digivolution",
+    tabProfile: "Profile & Lore",
+    tabSkills: "Skills",
     attributeTriangleTitle: "Attribute Triangle",
     strongAgainst: "Strong vs",
     weakAgainst: "Weak vs",
     neutralMatchup: "Neutral against the Vaccine / Virus / Data triangle",
     fieldsTitle: "Fields",
     loreTitle: "Profile & Lore",
+    translatingNote: "Translating...",
+    translatedBadge: "EN · Official",
     noLore: "No lore entry available from Digi-API.",
     skillsTitle: "Skills",
     showAllSkills: "Show all",
     showLessSkills: "Show less",
     evolutionTrailTitle: "Digivolution Trail",
-    clearTrail: "Clear trail",
+    clearTrail: "Reset trail",
     priorEvolutions: "Prior Evolutions",
     nextEvolutions: "Next Evolutions",
     searchEvolutionPlaceholder: "Filter evolution branches...",
     noEvolutions: "No evolution branches listed.",
     showAllEvolutions: "Show all",
-    showLessEvolutions: "Show compact",
+    showLessEvolutions: "Compact",
     conditionLabel: "Condition",
     partnerDeckTitle: "Partner Deck",
     deckBalanced: "Full Vaccine / Virus / Data coverage!",

@@ -8,10 +8,10 @@ import { UI_COPY } from "./i18n";
 
 describe("DigiLine metadata helpers", () => {
   it("formats JP official levels into JP + EN dual labels", () => {
-    expect(formatDualLevel("Child")).toBe("Child · Rookie");
-    expect(formatDualLevel("Adult")).toBe("Adult · Champion");
-    expect(formatDualLevel("Perfect")).toBe("Perfect · Ultimate");
-    expect(formatDualLevel("Ultimate")).toBe("Ultimate · Mega");
+    expect(formatDualLevel("Child")).toBe("Child (Rookie)");
+    expect(formatDualLevel("Adult")).toBe("Adult (Champion)");
+    expect(formatDualLevel("Perfect")).toBe("Perfect (Ultimate)");
+    expect(formatDualLevel("Ultimate")).toBe("Ultimate (Mega)");
     expect(formatDualLevel("Armor")).toBe("Armor");
   });
 
