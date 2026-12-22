@@ -1,14 +1,16 @@
-import { CheckCircle2, ShieldAlert, X } from "lucide-react";
+import { CheckCircle2, Download, ShieldAlert, X } from "lucide-react";
+import { downloadPartnerDeckPng } from "../lib/deckCard";
 import {
   analyzePartnerDeck,
   getAttributeStyle,
   type PartnerDeckEntry,
 } from "../lib/digimonMeta";
-import type { UiCopy } from "../lib/i18n";
+import type { Locale, UiCopy } from "../lib/i18n";
 
 interface PartnerDeckModalProps {
   open: boolean;
   onClose: () => void;
+  locale: Locale;
   copy: UiCopy;
   deck: PartnerDeckEntry[];
   onSelect: (id: number) => void;
@@ -19,6 +21,7 @@ interface PartnerDeckModalProps {
 export function PartnerDeckBar({
   open,
   onClose,
+  locale,
   copy,
   deck,
   onSelect,
@@ -38,11 +41,9 @@ export function PartnerDeckBar({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-[#141416]">
-              {copy.partnerDeckTitle} ({deck.length}/3)
-            </h2>
-          </div>
+          <h2 className="text-base font-bold text-[#141416]">
+            {copy.partnerDeckTitle} ({deck.length}/3)
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -132,13 +133,22 @@ export function PartnerDeckBar({
         )}
 
         {deck.length > 0 && (
-          <div className="pt-2 border-t border-[#ECECEF] flex justify-end">
+          <div className="pt-3 border-t border-[#ECECEF] flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={onClear}
               className="text-xs font-medium text-rose-600 hover:text-rose-800 cursor-pointer"
             >
               {copy.clearDeck}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => downloadPartnerDeckPng(deck, locale)}
+              className="px-3.5 py-2 rounded-xl bg-[#141416] text-white text-xs font-semibold hover:bg-black inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{copy.exportDeckPng}</span>
             </button>
           </div>
         )}

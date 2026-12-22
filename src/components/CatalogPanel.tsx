@@ -50,6 +50,7 @@ interface CatalogPanelProps {
   onXAntibodyToggle: () => void;
   onResetFilters: () => void;
   onRandomClick: () => void;
+  recentlyViewed: DigimonListItem[];
   items: DigimonListItem[];
   totalElements: number;
   page: number;
@@ -73,6 +74,7 @@ export function CatalogPanel({
   onXAntibodyToggle,
   onResetFilters,
   onRandomClick,
+  recentlyViewed,
   items,
   totalElements,
   page,
@@ -167,6 +169,32 @@ export function CatalogPanel({
             {totalElements.toLocaleString()} {copy.totalEntries}
           </span>
         </div>
+
+        {/* Quiet Recently Viewed Strip (only when non-empty) */}
+        {recentlyViewed.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto pt-1 pb-0.5">
+            <span className="text-xs text-[#8E8E95] shrink-0">
+              {copy.recentlyViewed}:
+            </span>
+            {recentlyViewed.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => onSelect(entry.id)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#ECECEF] bg-white hover:border-[#141416] text-xs font-medium text-[#141416] shrink-0 transition-colors cursor-pointer"
+              >
+                {entry.image && (
+                  <img
+                    src={entry.image}
+                    alt={entry.name}
+                    className="w-4 h-4 object-contain"
+                  />
+                )}
+                <span>{entry.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Gallery Grid */}

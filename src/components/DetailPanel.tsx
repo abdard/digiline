@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Loader2, Plus } from "lucide-react";
+import { ArrowLeft, Check, Link2, Loader2, Plus } from "lucide-react";
 import type { DigimonDetail } from "../lib/digiApi";
 import {
   formatDualLevel,
@@ -48,6 +48,7 @@ export function DetailPanel({
 }: DetailPanelProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>("profile");
   const [showAllSkills, setShowAllSkills] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const [translatedLore, setTranslatedLore] = useState<string>("");
   const [translatedSkills, setTranslatedSkills] = useState<string[]>([]);
@@ -85,6 +86,16 @@ export function DetailPanel({
 
     return () => controller.abort();
   }, [detail, locale]);
+
+  async function handleCopyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
 
   if (loading) {
     return (
@@ -130,8 +141,8 @@ export function DetailPanel({
 
   return (
     <article className="space-y-8">
-      {/* Top Back Navigation */}
-      <div className="flex items-center justify-between gap-3">
+      {/* Top Back Navigation & Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <button
           type="button"
           onClick={onBack}
@@ -141,28 +152,48 @@ export function DetailPanel({
           <span>{copy.backToCatalog}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => onToggleDeck(detail)}
-          disabled={!inDeck && deckFull}
-          className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-            inDeck
-              ? "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
-              : "bg-[#141416] text-white hover:bg-black"
-          }`}
-        >
-          {inDeck ? (
-            <>
-              <Check className="w-3.5 h-3.5" />
-              <span>{copy.removeFromDeck}</span>
-            </>
-          ) : (
-            <>
-              <Plus className="w-3.5 h-3.5" />
-              <span>{deckFull ? copy.deckFull : copy.addToDeck}</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="px-3 py-2 rounded-xl border border-[#E4E4E8] bg-white text-xs font-semibold text-[#141416] hover:bg-[#F5F5F7] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            {copiedLink ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                <span>{copy.linkCopied}</span>
+              </>
+            ) : (
+              <>
+                <Link2 className="w-3.5 h-3.5" />
+                <span>{copy.copyLink}</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onToggleDeck(detail)}
+            disabled={!inDeck && deckFull}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+              inDeck
+                ? "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
+                : "bg-[#141416] text-white hover:bg-black"
+            }`}
+          >
+            {inDeck ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                <span>{copy.removeFromDeck}</span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-3.5 h-3.5" />
+                <span>{deckFull ? copy.deckFull : copy.addToDeck}</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Reference Book Hero: Clean Artwork + Structured Spec */}
@@ -188,7 +219,6 @@ export function DetailPanel({
             </h1>
           </div>
 
-          {/* Clean Key-Value Spec Table */}
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5 border-t border-[#ECECEF] pt-4 text-sm">
             <div>
               <dt className="text-xs text-[#8E8E95] mb-1">Level</dt>
@@ -338,6 +368,7 @@ export function DetailPanel({
         {activeTab === "evolution" && (
           <EvolutionNavigator
             key={detail.id}
+            locale={locale}
             copy={copy}
             currentId={detail.id}
             priorEvolutions={detail.priorEvolutions}

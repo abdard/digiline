@@ -16,6 +16,19 @@ import { PartnerDeckBar } from "./components/PartnerDeckBar";
 
 const LOCALE_KEY = "digiline_locale";
 const DECK_KEY = "digiline_partner_deck";
+const RECENT_KEY = "digiline_recent";
+
+function readIdFromUrl(): number | null {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("id");
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 function loadInitialLocale(): Locale {
   try {
@@ -32,6 +45,17 @@ function loadInitialDeck(): PartnerDeckEntry[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as PartnerDeckEntry[];
     return Array.isArray(parsed) ? parsed.slice(0, 3) : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadInitialRecent(): DigimonListItem[] {
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as DigimonListItem[];
+    return Array.isArray(parsed) ? parsed.slice(0, 6) : [];
   } catch {
     return [];
   }
@@ -56,17 +80,39 @@ export default function App() {
   const [catalogError, setCatalogError] = useState("");
   const [catalogTick, setCatalogTick] = useState(0);
 
-  // Clean 2-view flow: null = Gallery Catalog, number = Focused Digimon Profile
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  // URL-synced selected Digimon ID (supports browser Back & shareable links)
+  const [selectedId, setSelectedId] = useState<number | null>(readIdFromUrl);
   const [detail, setDetail] = useState<DigimonDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
   const [detailTick, setDetailTick] = useState(0);
   const [trail, setTrail] = useState<TrailNode[]>([]);
 
-  // Partner Deck modal
+  // Partner Deck & Recently Viewed
   const [deck, setDeck] = useState<PartnerDeckEntry[]>(loadInitialDeck);
   const [deckOpen, setDeckOpen] = useState(false);
+  const [recentlyViewed, setRecentlyViewed] =
+    useState<DigimonListItem[]>(loadInitialRecent);
+
+  const pushSelection = useCallback((id: number | null) => {
+    setSelectedId(id);
+    const url = new URL(window.location.href);
+    if (id === null) {
+      url.searchParams.delete("id");
+    } else {
+      url.searchParams.set("id", String(id));
+    }
+    window.history.pushState({ id }, "", url.toString());
+  }, []);
+
+  // Sync browser Back / Forward buttons
+  useEffect(() => {
+    function handlePopState() {
+      setSelectedId(readIdFromUrl());
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   useEffect(() => {
     try {
@@ -83,6 +129,14 @@ export default function App() {
       // ignore
     }
   }, [deck]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(recentlyViewed));
+    } catch {
+      // ignore
+    }
+  }, [recentlyViewed]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -142,6 +196,13 @@ export default function App() {
           if (last.id === data.id) return prev;
           return [...prev.slice(-7), { id: data.id, name: data.name }];
         });
+        setRecentlyViewed((prev) => {
+          const filtered = prev.filter((item) => item.id !== data.id);
+          return [
+            { id: data.id, name: data.name, image: data.image },
+            ...filtered,
+          ].slice(0, 6);
+        });
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -154,24 +215,33 @@ export default function App() {
     return () => controller.abort();
   }, [selectedId, detailTick]);
 
-  const handleSelectFromCatalog = useCallback((id: number) => {
-    setTrail([]);
-    setSelectedId(id);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, []);
+  const handleSelectFromCatalog = useCallback(
+    (id: number) => {
+      setTrail([]);
+      pushSelection(id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [pushSelection]
+  );
 
-  const handleNavigateEvolution = useCallback((id: number) => {
-    setSelectedId(id);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, []);
+  const handleNavigateEvolution = useCallback(
+    (id: number) => {
+      pushSelection(id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [pushSelection]
+  );
 
-  const handleJumpTrail = useCallback((index: number) => {
-    setTrail((prev) => {
-      const target = prev[index];
-      if (target) setSelectedId(target.id);
-      return prev.slice(0, index + 1);
-    });
-  }, []);
+  const handleJumpTrail = useCallback(
+    (index: number) => {
+      setTrail((prev) => {
+        const target = prev[index];
+        if (target) pushSelection(target.id);
+        return prev.slice(0, index + 1);
+      });
+    },
+    [pushSelection]
+  );
 
   const handleClearTrail = useCallback(() => {
     if (detail) {
@@ -210,9 +280,9 @@ export default function App() {
 
   const handleRandom = useCallback(() => {
     setTrail([]);
-    setSelectedId(getRandomDigimonId());
+    pushSelection(getRandomDigimonId());
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, []);
+  }, [pushSelection]);
 
   const inDeck = detail ? deck.some((d) => d.id === detail.id) : false;
 
@@ -223,7 +293,7 @@ export default function App() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => setSelectedId(null)}
+            onClick={() => pushSelection(null)}
             className="text-lg font-bold tracking-tight text-[#141416] cursor-pointer"
           >
             DigiLine
@@ -296,6 +366,7 @@ export default function App() {
             }}
             onResetFilters={handleResetFilters}
             onRandomClick={handleRandom}
+            recentlyViewed={recentlyViewed}
             items={items}
             totalElements={totalElements}
             page={page}
@@ -314,7 +385,7 @@ export default function App() {
             loading={detailLoading}
             error={detailError}
             onRetry={() => setDetailTick((t) => t + 1)}
-            onBack={() => setSelectedId(null)}
+            onBack={() => pushSelection(null)}
             inDeck={inDeck}
             deckFull={deck.length >= 3}
             onToggleDeck={handleToggleDeck}
@@ -329,6 +400,7 @@ export default function App() {
       <PartnerDeckBar
         open={deckOpen}
         onClose={() => setDeckOpen(false)}
+        locale={locale}
         copy={copy}
         deck={deck}
         onSelect={handleSelectFromCatalog}

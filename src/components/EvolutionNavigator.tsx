@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Search } from "lucide-react";
 import type { DigimonEvolutionNode } from "../lib/digiApi";
-import type { UiCopy } from "../lib/i18n";
+import type { Locale, UiCopy } from "../lib/i18n";
+import { translateBatchToId } from "../lib/translate";
 
 export interface TrailNode {
   id: number;
@@ -9,6 +10,7 @@ export interface TrailNode {
 }
 
 interface EvolutionNavigatorProps {
+  locale: Locale;
   copy: UiCopy;
   currentId: number;
   priorEvolutions: DigimonEvolutionNode[];
@@ -22,6 +24,7 @@ interface EvolutionNavigatorProps {
 const COMPACT_LIMIT = 12;
 
 export function EvolutionNavigator({
+  locale,
   copy,
   currentId,
   priorEvolutions,
@@ -34,6 +37,9 @@ export function EvolutionNavigator({
   const [tab, setTab] = useState<"next" | "prior">("next");
   const [filterText, setFilterText] = useState("");
   const [expanded, setExpanded] = useState(false);
+  const [conditionMap, setConditionMap] = useState<Map<string, string>>(
+    () => new Map()
+  );
 
   const activeList = tab === "next" ? nextEvolutions : priorEvolutions;
 
@@ -47,8 +53,34 @@ export function EvolutionNavigator({
     );
   }, [activeList, filterText]);
 
-  const visible = expanded ? filtered : filtered.slice(0, COMPACT_LIMIT);
+  const visible = useMemo(
+    () => (expanded ? filtered : filtered.slice(0, COMPACT_LIMIT)),
+    [expanded, filtered]
+  );
   const hasMore = filtered.length > COMPACT_LIMIT;
+
+  // Translate only visible unique evolution conditions on-demand in ID mode
+  useEffect(() => {
+    if (locale !== "id") return;
+    const uniqueConditions = Array.from(
+      new Set(visible.map((n) => n.condition).filter(Boolean))
+    );
+    if (uniqueConditions.length === 0) return;
+
+    const controller = new AbortController();
+    translateBatchToId(uniqueConditions, controller.signal).then((translated) => {
+      if (controller.signal.aborted) return;
+      setConditionMap((prev) => {
+        const next = new Map(prev);
+        uniqueConditions.forEach((orig, i) => {
+          if (translated[i]) next.set(orig, translated[i]);
+        });
+        return next;
+      });
+    });
+
+    return () => controller.abort();
+  }, [locale, visible]);
 
   return (
     <div className="space-y-5">
@@ -139,43 +171,49 @@ export function EvolutionNavigator({
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {visible.map((node, idx) => (
-              <button
-                key={`${node.id}-${idx}`}
-                type="button"
-                onClick={() => {
-                  setFilterText("");
-                  setExpanded(false);
-                  onNavigateEvolution(node.id);
-                }}
-                className="flex items-center gap-3 p-2.5 rounded-xl border border-[#ECECEF] bg-white hover:border-[#141416] transition-colors text-left cursor-pointer"
-              >
-                <div className="w-11 h-11 shrink-0 flex items-center justify-center overflow-hidden">
-                  {node.image && (
-                    <img
-                      src={node.image}
-                      alt={node.digimon}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-contain"
-                    />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-[#141416] truncate">
-                    {node.digimon}
-                  </p>
-                  {node.condition && (
-                    <p
-                      title={node.condition}
-                      className="text-[11px] text-[#8E8E95] truncate mt-0.5"
-                    >
-                      {node.condition}
+            {visible.map((node, idx) => {
+              const condText =
+                locale === "id" && node.condition
+                  ? conditionMap.get(node.condition) ?? node.condition
+                  : node.condition;
+              return (
+                <button
+                  key={`${node.id}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    setFilterText("");
+                    setExpanded(false);
+                    onNavigateEvolution(node.id);
+                  }}
+                  className="flex items-center gap-3 p-2.5 rounded-xl border border-[#ECECEF] bg-white hover:border-[#141416] transition-colors text-left cursor-pointer"
+                >
+                  <div className="w-11 h-11 shrink-0 flex items-center justify-center overflow-hidden">
+                    {node.image && (
+                      <img
+                        src={node.image}
+                        alt={node.digimon}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-contain"
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-[#141416] truncate">
+                      {node.digimon}
                     </p>
-                  )}
-                </div>
-              </button>
-            ))}
+                    {condText && (
+                      <p
+                        title={condText}
+                        className="text-[11px] text-[#8E8E95] truncate mt-0.5"
+                      >
+                        {condText}
+                      </p>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
           {hasMore && (
