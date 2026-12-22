@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Link2, Loader2, Plus } from "lucide-react";
-import type { DigimonDetail } from "../lib/digiApi";
+import { ArrowLeft, Check, Link2, Loader2, Plus, Scale, X } from "lucide-react";
+import {
+  fetchFieldDetail,
+  type DigimonDetail,
+  type FieldDetail,
+} from "../lib/digiApi";
 import {
   formatDualLevel,
   getAttributeMatchup,
   getAttributeStyle,
 } from "../lib/digimonMeta";
 import type { Locale, UiCopy } from "../lib/i18n";
-import { translateDigimonTextsToId } from "../lib/translate";
+import { translateDigimonTextsToId, translateEnToId } from "../lib/translate";
 import { EvolutionNavigator, type TrailNode } from "./EvolutionNavigator";
 
 interface DetailPanelProps {
@@ -21,10 +25,12 @@ interface DetailPanelProps {
   inDeck: boolean;
   deckFull: boolean;
   onToggleDeck: (detail: DigimonDetail) => void;
+  onOpenCompare: () => void;
   trail: TrailNode[];
   onNavigateEvolution: (id: number) => void;
   onJumpTrail: (index: number) => void;
   onClearTrail: () => void;
+  onSaveTrail: () => void;
 }
 
 type DetailTab = "profile" | "evolution" | "skills";
@@ -41,10 +47,12 @@ export function DetailPanel({
   inDeck,
   deckFull,
   onToggleDeck,
+  onOpenCompare,
   trail,
   onNavigateEvolution,
   onJumpTrail,
   onClearTrail,
+  onSaveTrail,
 }: DetailPanelProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>("profile");
   const [showAllSkills, setShowAllSkills] = useState(false);
@@ -54,8 +62,14 @@ export function DetailPanel({
   const [translatedSkills, setTranslatedSkills] = useState<string[]>([]);
   const [translating, setTranslating] = useState(false);
 
+  // Interactive Field info popover
+  const [activeField, setActiveField] = useState<FieldDetail | null>(null);
+  const [fieldDescId, setFieldDescId] = useState<string>("");
+
   useEffect(() => {
     setShowAllSkills(false);
+    setActiveField(null);
+    setFieldDescId("");
   }, [detail?.id]);
 
   useEffect(() => {
@@ -86,6 +100,21 @@ export function DetailPanel({
 
     return () => controller.abort();
   }, [detail, locale]);
+
+  async function handleInspectField(fieldName: string) {
+    if (activeField?.name.toLowerCase() === fieldName.toLowerCase()) {
+      setActiveField(null);
+      return;
+    }
+    const info = await fetchFieldDetail(fieldName);
+    if (!info) return;
+    setActiveField(info);
+    setFieldDescId("");
+    if (locale === "id" && info.description) {
+      const tr = await translateEnToId(info.description);
+      setFieldDescId(tr);
+    }
+  }
 
   async function handleCopyLink() {
     try {
@@ -152,7 +181,16 @@ export function DetailPanel({
           <span>{copy.backToCatalog}</span>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenCompare}
+            className="px-3 py-2 rounded-xl border border-[#E4E4E8] bg-white text-xs font-semibold text-[#141416] hover:bg-[#F5F5F7] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Scale className="w-3.5 h-3.5" />
+            <span>{copy.compareButton}</span>
+          </button>
+
           <button
             type="button"
             onClick={handleCopyLink}
@@ -290,24 +328,60 @@ export function DetailPanel({
             {detail.fields.length > 0 && (
               <div className="sm:col-span-2">
                 <dt className="text-xs text-[#8E8E95] mb-1.5">
-                  {copy.fieldsTitle}
+                  {copy.fieldsTitle}{" "}
+                  <span className="text-[#B4B4BC]">({copy.fieldClickHint})</span>
                 </dt>
-                <dd className="flex flex-wrap gap-2">
-                  {detail.fields.map((f) => (
-                    <span
-                      key={`${f.id}-${f.field}`}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F5F5F7] text-xs font-medium text-[#141416]"
-                    >
-                      {f.image && (
-                        <img
-                          src={f.image}
-                          alt={f.field}
-                          className="w-4 h-4 object-contain"
-                        />
-                      )}
-                      {f.field}
-                    </span>
-                  ))}
+                <dd className="space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    {detail.fields.map((f) => {
+                      const isSelected =
+                        activeField?.name.toLowerCase() === f.field.toLowerCase();
+                      return (
+                        <button
+                          key={`${f.id}-${f.field}`}
+                          type="button"
+                          onClick={() => handleInspectField(f.field)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                            isSelected
+                              ? "bg-[#141416] text-white"
+                              : "bg-[#F5F5F7] text-[#141416] hover:bg-[#EBEBEF]"
+                          }`}
+                        >
+                          {f.image && (
+                            <img
+                              src={f.image}
+                              alt={f.field}
+                              className="w-4 h-4 object-contain"
+                            />
+                          )}
+                          {f.field}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {activeField && (
+                    <div className="rounded-xl bg-[#F5F5F7] p-3 text-xs text-[#27272A] flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-[#141416]">
+                          {activeField.name}
+                        </p>
+                        <p className="mt-0.5 text-[#52525B] leading-relaxed">
+                          {locale === "id" && fieldDescId
+                            ? fieldDescId
+                            : activeField.description}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveField(null)}
+                        aria-label="Close field info"
+                        className="text-[#8E8E95] hover:text-[#141416] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </dd>
               </div>
             )}
@@ -377,6 +451,7 @@ export function DetailPanel({
             onNavigateEvolution={onNavigateEvolution}
             onJumpTrail={onJumpTrail}
             onClearTrail={onClearTrail}
+            onSaveTrail={onSaveTrail}
           />
         )}
 

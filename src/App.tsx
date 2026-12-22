@@ -7,9 +7,10 @@ import {
   type DigimonDetail,
   type DigimonListItem,
 } from "./lib/digiApi";
-import type { PartnerDeckEntry } from "./lib/digimonMeta";
+import type { PartnerDeckEntry, SavedEvolutionLine } from "./lib/digimonMeta";
 import { UI_COPY, type Locale } from "./lib/i18n";
 import { CatalogPanel } from "./components/CatalogPanel";
+import { CompareModal } from "./components/CompareModal";
 import { DetailPanel } from "./components/DetailPanel";
 import type { TrailNode } from "./components/EvolutionNavigator";
 import { PartnerDeckBar } from "./components/PartnerDeckBar";
@@ -17,6 +18,7 @@ import { PartnerDeckBar } from "./components/PartnerDeckBar";
 const LOCALE_KEY = "digiline_locale";
 const DECK_KEY = "digiline_partner_deck";
 const RECENT_KEY = "digiline_recent";
+const LINES_KEY = "digiline_saved_lines";
 
 function readIdFromUrl(): number | null {
   try {
@@ -61,6 +63,17 @@ function loadInitialRecent(): DigimonListItem[] {
   }
 }
 
+function loadInitialLines(): SavedEvolutionLine[] {
+  try {
+    const raw = localStorage.getItem(LINES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as SavedEvolutionLine[];
+    return Array.isArray(parsed) ? parsed.slice(0, 12) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function App() {
   const [locale, setLocale] = useState<Locale>(loadInitialLocale);
   const copy = UI_COPY[locale];
@@ -80,7 +93,7 @@ export default function App() {
   const [catalogError, setCatalogError] = useState("");
   const [catalogTick, setCatalogTick] = useState(0);
 
-  // URL-synced selected Digimon ID (supports browser Back & shareable links)
+  // URL-synced selected Digimon ID
   const [selectedId, setSelectedId] = useState<number | null>(readIdFromUrl);
   const [detail, setDetail] = useState<DigimonDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -88,9 +101,12 @@ export default function App() {
   const [detailTick, setDetailTick] = useState(0);
   const [trail, setTrail] = useState<TrailNode[]>([]);
 
-  // Partner Deck & Recently Viewed
+  // Partner Deck, Saved Lines, Recently Viewed, Compare Modal
   const [deck, setDeck] = useState<PartnerDeckEntry[]>(loadInitialDeck);
+  const [savedLines, setSavedLines] =
+    useState<SavedEvolutionLine[]>(loadInitialLines);
   const [deckOpen, setDeckOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [recentlyViewed, setRecentlyViewed] =
     useState<DigimonListItem[]>(loadInitialRecent);
 
@@ -105,7 +121,6 @@ export default function App() {
     window.history.pushState({ id }, "", url.toString());
   }, []);
 
-  // Sync browser Back / Forward buttons
   useEffect(() => {
     function handlePopState() {
       setSelectedId(readIdFromUrl());
@@ -137,6 +152,14 @@ export default function App() {
       // ignore
     }
   }, [recentlyViewed]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LINES_KEY, JSON.stringify(savedLines));
+    } catch {
+      // ignore
+    }
+  }, [savedLines]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -251,6 +274,28 @@ export default function App() {
     }
   }, [detail]);
 
+  const handleSaveTrail = useCallback(() => {
+    if (trail.length < 2) return;
+    const signature = trail.map((t) => t.id).join("-");
+    setSavedLines((prev) => {
+      if (prev.some((line) => line.id === signature)) return prev;
+      return [
+        { id: signature, steps: trail, savedAt: new Date().toISOString() },
+        ...prev,
+      ].slice(0, 12);
+    });
+  }, [trail]);
+
+  const handleOpenSavedLine = useCallback(
+    (line: SavedEvolutionLine) => {
+      if (line.steps.length === 0) return;
+      setTrail(line.steps);
+      pushSelection(line.steps[line.steps.length - 1].id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [pushSelection]
+  );
+
   const handleToggleDeck = useCallback((target: DigimonDetail) => {
     setDeck((prev) => {
       const exists = prev.some((d) => d.id === target.id);
@@ -288,7 +333,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-white text-[#141416] pb-16">
-      {/* Quiet Single-Row Header */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#ECECEF]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <button
@@ -389,10 +433,12 @@ export default function App() {
             inDeck={inDeck}
             deckFull={deck.length >= 3}
             onToggleDeck={handleToggleDeck}
+            onOpenCompare={() => setCompareOpen(true)}
             trail={trail}
             onNavigateEvolution={handleNavigateEvolution}
             onJumpTrail={handleJumpTrail}
             onClearTrail={handleClearTrail}
+            onSaveTrail={handleSaveTrail}
           />
         )}
       </main>
@@ -403,9 +449,21 @@ export default function App() {
         locale={locale}
         copy={copy}
         deck={deck}
+        savedLines={savedLines}
         onSelect={handleSelectFromCatalog}
+        onOpenSavedLine={handleOpenSavedLine}
+        onDeleteSavedLine={(id) =>
+          setSavedLines((prev) => prev.filter((l) => l.id !== id))
+        }
         onRemove={(id) => setDeck((prev) => prev.filter((d) => d.id !== id))}
         onClear={() => setDeck([])}
+      />
+
+      <CompareModal
+        open={compareOpen}
+        onClose={() => setCompareOpen(false)}
+        copy={copy}
+        primary={detail}
       />
     </div>
   );

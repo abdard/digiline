@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Search } from "lucide-react";
+import { Bookmark, Check, ChevronRight, Search } from "lucide-react";
 import type { DigimonEvolutionNode } from "../lib/digiApi";
 import type { Locale, UiCopy } from "../lib/i18n";
 import { translateBatchToId } from "../lib/translate";
@@ -19,6 +19,7 @@ interface EvolutionNavigatorProps {
   onNavigateEvolution: (id: number) => void;
   onJumpTrail: (index: number) => void;
   onClearTrail: () => void;
+  onSaveTrail: () => void;
 }
 
 const COMPACT_LIMIT = 12;
@@ -33,10 +34,12 @@ export function EvolutionNavigator({
   onNavigateEvolution,
   onJumpTrail,
   onClearTrail,
+  onSaveTrail,
 }: EvolutionNavigatorProps) {
   const [tab, setTab] = useState<"next" | "prior">("next");
   const [filterText, setFilterText] = useState("");
   const [expanded, setExpanded] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const [conditionMap, setConditionMap] = useState<Map<string, string>>(
     () => new Map()
   );
@@ -59,7 +62,6 @@ export function EvolutionNavigator({
   );
   const hasMore = filtered.length > COMPACT_LIMIT;
 
-  // Translate only visible unique evolution conditions on-demand in ID mode
   useEffect(() => {
     if (locale !== "id") return;
     const uniqueConditions = Array.from(
@@ -82,9 +84,15 @@ export function EvolutionNavigator({
     return () => controller.abort();
   }, [locale, visible]);
 
+  function handleSaveClick() {
+    onSaveTrail();
+    setJustSaved(true);
+    setTimeout(() => setJustSaved(false), 1800);
+  }
+
   return (
     <div className="space-y-5">
-      {/* Breadcrumb Trail (only shown when user has traced 2+ steps) */}
+      {/* Breadcrumb Trail with Save Line button */}
       {trail.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs pb-4 border-b border-[#ECECEF]">
           <span className="text-[#8E8E95] mr-1">{copy.evolutionTrailTitle}:</span>
@@ -107,13 +115,33 @@ export function EvolutionNavigator({
               </div>
             );
           })}
-          <button
-            type="button"
-            onClick={onClearTrail}
-            className="ml-auto text-[#8E8E95] hover:text-[#141416] cursor-pointer"
-          >
-            {copy.clearTrail}
-          </button>
+
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSaveClick}
+              className="px-2.5 py-1 rounded-lg bg-[#F5F5F7] hover:bg-[#EBEBEF] text-[#141416] font-semibold inline-flex items-center gap-1 cursor-pointer"
+            >
+              {justSaved ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>{copy.trailSaved}</span>
+                </>
+              ) : (
+                <>
+                  <Bookmark className="w-3.5 h-3.5" />
+                  <span>{copy.saveTrail}</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onClearTrail}
+              className="text-[#8E8E95] hover:text-[#141416] cursor-pointer"
+            >
+              {copy.clearTrail}
+            </button>
+          </div>
         </div>
       )}
 
