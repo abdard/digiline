@@ -3,7 +3,7 @@ export type Locale = "id" | "en";
 export interface UiCopy {
   subtitle: string;
   searchPlaceholder: string;
-  quickStarters: string;
+  recentlyViewed: string;
   allLevels: string;
   allAttributes: string;
   xAntibodyOnly: string;
@@ -17,9 +17,9 @@ export interface UiCopy {
   pageLabel: string;
   prevPage: string;
   nextPage: string;
-  selectPromptTitle: string;
-  selectPromptDesc: string;
   backToCatalog: string;
+  copyLink: string;
+  linkCopied: string;
   addToDeck: string;
   removeFromDeck: string;
   deckFull: string;
@@ -52,34 +52,32 @@ export interface UiCopy {
   deckBalanced: string;
   deckMissingPrefix: string;
   deckEmptyHint: string;
+  exportDeckPng: string;
   clearDeck: string;
   totalEntries: string;
 }
 
-// Note: Official Digimon terminology (Digimon names, Level, Attribute, Field,
-// Skill names, Prior/Next Evolutions) stays authentic in both ID and EN modes.
 export const UI_COPY: Record<Locale, UiCopy> = {
   id: {
-    subtitle: "Digivice Terminal · Penjelajah Digivolution",
+    subtitle: "Katalog & Penjelajah Digivolution",
     searchPlaceholder: "Cari Digimon (Agumon, Omegamon, Beelzemon)...",
-    quickStarters: "Favorit:",
+    recentlyViewed: "Terakhir dilihat",
     allLevels: "Semua Level",
     allAttributes: "Semua Attribute",
     xAntibodyOnly: "X-Antibody",
     randomDigimon: "Acak",
     resetFilter: "Reset",
-    loadingCatalog: "Memuat database Digital World...",
-    loadingDetail: "Memindai data Digivice...",
+    loadingCatalog: "Memuat katalog Digimon...",
+    loadingDetail: "Memuat profil Digimon...",
     emptyCatalog: "Tidak ada Digimon yang cocok dengan filter ini.",
     errorFetch: "Gagal mengambil data dari Digi-API.",
     retry: "Coba lagi",
     pageLabel: "Hal",
     prevPage: "Prev",
     nextPage: "Next",
-    selectPromptTitle: "Pilih Digimon untuk dipindai",
-    selectPromptDesc:
-      "Klik kartu di katalog atau pintasan favorit untuk memindai Attribute, Fields, Skills, dan jalur Digivolution.",
     backToCatalog: "Kembali ke Katalog",
+    copyLink: "Salin Link",
+    linkCopied: "Tersalin",
     addToDeck: "Simpan ke Deck",
     removeFromDeck: "Di Partner Deck",
     deckFull: "Deck Penuh (3/3)",
@@ -100,7 +98,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     showAllSkills: "Lihat semua",
     showLessSkills: "Ringkas",
     evolutionTrailTitle: "Jejak Digivolution",
-    clearTrail: "Reset jejak",
+    clearTrail: "Reset",
     priorEvolutions: "Prior Evolutions",
     nextEvolutions: "Next Evolutions",
     searchEvolutionPlaceholder: "Filter cabang evolusi...",
@@ -112,30 +110,30 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     deckBalanced: "Segitiga Vaccine / Virus / Data lengkap!",
     deckMissingPrefix: "Kurang Attribute:",
     deckEmptyHint: "Pilih sampai 3 Digimon partner untuk cek keseimbangan Attribute.",
+    exportDeckPng: "Unduh Kartu PNG",
     clearDeck: "Kosongkan",
     totalEntries: "entri",
   },
   en: {
-    subtitle: "Digivice Terminal · Digivolution Explorer",
+    subtitle: "Digimon Reference & Digivolution Explorer",
     searchPlaceholder: "Search Digimon (Agumon, Omegamon, Beelzemon)...",
-    quickStarters: "Popular:",
+    recentlyViewed: "Recently viewed",
     allLevels: "All Levels",
     allAttributes: "All Attributes",
     xAntibodyOnly: "X-Antibody",
     randomDigimon: "Random",
     resetFilter: "Reset",
-    loadingCatalog: "Loading Digital World database...",
-    loadingDetail: "Scanning Digivice entry...",
+    loadingCatalog: "Loading Digimon catalog...",
+    loadingDetail: "Loading Digimon profile...",
     emptyCatalog: "No Digimon matched your current filters.",
     errorFetch: "Failed to fetch data from Digi-API.",
     retry: "Retry",
     pageLabel: "Page",
     prevPage: "Prev",
     nextPage: "Next",
-    selectPromptTitle: "Select a Digimon to scan",
-    selectPromptDesc:
-      "Pick any card from the catalog or quick starters to inspect Attribute, Fields, Skills, and Digivolution branches.",
     backToCatalog: "Back to Catalog",
+    copyLink: "Copy Link",
+    linkCopied: "Copied",
     addToDeck: "Add to Deck",
     removeFromDeck: "In Partner Deck",
     deckFull: "Deck Full (3/3)",
@@ -156,7 +154,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     showAllSkills: "Show all",
     showLessSkills: "Show less",
     evolutionTrailTitle: "Digivolution Trail",
-    clearTrail: "Reset trail",
+    clearTrail: "Reset",
     priorEvolutions: "Prior Evolutions",
     nextEvolutions: "Next Evolutions",
     searchEvolutionPlaceholder: "Filter evolution branches...",
@@ -168,6 +166,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     deckBalanced: "Full Vaccine / Virus / Data coverage!",
     deckMissingPrefix: "Missing Attribute:",
     deckEmptyHint: "Pick up to 3 partner Digimon to analyze Attribute balance.",
+    exportDeckPng: "Download PNG Card",
     clearDeck: "Clear",
     totalEntries: "entries",
   },

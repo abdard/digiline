@@ -1,5 +1,6 @@
 const TRANSLATE_STORAGE_KEY = "digiline_id_tr_v1";
-const MAX_CACHE_ENTRIES = 250;
+const MAX_CACHE_ENTRIES = 500;
+const CHUNK_SIZE = 8;
 
 const memoryCache = new Map<string, string>();
 let storageLoaded = false;
@@ -29,11 +30,6 @@ function persistCache(): void {
   } catch {
     // ignore storage quota errors
   }
-}
-
-export function getCachedTranslation(text: string): string | undefined {
-  ensureCacheLoaded();
-  return memoryCache.get(text.trim());
 }
 
 export async function translateEnToId(
@@ -70,41 +66,18 @@ export async function translateEnToId(
   }
 }
 
-/**
- * Translates a Digimon's lore and skill descriptions to Indonesian in a single
- * batched request while keeping all Skill names untouched.
- */
-export async function translateDigimonTextsToId(
-  description: string,
-  skillDescriptions: string[],
-  signal?: AbortSignal
-): Promise<{ description: string; skillDescriptions: string[] }> {
-  const cleanDesc = description.trim();
-  const cleanSkills = skillDescriptions.map((s) => s.trim());
-
-  const [trDesc, trSkills] = await Promise.all([
-    cleanDesc ? translateEnToId(cleanDesc, signal) : Promise.resolve(""),
-    translateBatch(cleanSkills, signal),
-  ]);
-
-  return {
-    description: trDesc || cleanDesc,
-    skillDescriptions: trSkills,
-  };
-}
-
-async function translateBatch(
+export async function translateBatchToId(
   texts: string[],
   signal?: AbortSignal
 ): Promise<string[]> {
   if (texts.length === 0) return [];
   ensureCacheLoaded();
 
-  const result = [...texts];
+  const result = texts.map((t) => t.trim());
   const pendingIndices: number[] = [];
 
-  for (let i = 0; i < texts.length; i++) {
-    const item = texts[i];
+  for (let i = 0; i < result.length; i++) {
+    const item = result[i];
     if (!item) continue;
     const cached = memoryCache.get(item);
     if (cached) {
@@ -116,29 +89,67 @@ async function translateBatch(
 
   if (pendingIndices.length === 0) return result;
 
-  // Batch up to 8 skill descriptions per request separated by a rare delimiter
-  const SEPARATOR = "\n|||\n";
-  const chunk = pendingIndices.slice(0, 8);
-  const joined = chunk.map((idx) => texts[idx]).join(SEPARATOR);
-
-  const translatedJoined = await translateEnToId(joined, signal);
-  const parts = translatedJoined.split(/\s*\|\|\|\s*/);
-
-  if (parts.length === chunk.length) {
-    chunk.forEach((origIdx, partIdx) => {
-      const tr = parts[partIdx]?.trim() || texts[origIdx];
-      result[origIdx] = tr;
-      memoryCache.set(texts[origIdx], tr);
-    });
-    persistCache();
-  } else {
-    // Safe fallback: translate individually for top 5 if delimiter shifted
-    await Promise.all(
-      chunk.slice(0, 5).map(async (origIdx) => {
-        result[origIdx] = await translateEnToId(texts[origIdx], signal);
-      })
-    );
+  // Deduplicate identical strings (common in evolution conditions)
+  const uniqueMap = new Map<string, number[]>();
+  for (const idx of pendingIndices) {
+    const original = result[idx];
+    const bucket = uniqueMap.get(original);
+    if (bucket) {
+      bucket.push(idx);
+    } else {
+      uniqueMap.set(original, [idx]);
+    }
   }
 
+  const uniqueTexts = Array.from(uniqueMap.keys());
+  const SEPARATOR = "\n|||\n";
+
+  for (let start = 0; start < uniqueTexts.length; start += CHUNK_SIZE) {
+    if (signal?.aborted) break;
+    const chunk = uniqueTexts.slice(start, start + CHUNK_SIZE);
+    const joined = chunk.join(SEPARATOR);
+    const translatedJoined = await translateEnToId(joined, signal);
+    const parts = translatedJoined.split(/\s*\|\|\|\s*/);
+
+    if (parts.length === chunk.length) {
+      chunk.forEach((origText, partIdx) => {
+        const tr = parts[partIdx]?.trim() || origText;
+        memoryCache.set(origText, tr);
+        for (const targetIdx of uniqueMap.get(origText) ?? []) {
+          result[targetIdx] = tr;
+        }
+      });
+    } else {
+      // Safe fallback if separator shifted
+      await Promise.all(
+        chunk.map(async (origText) => {
+          const tr = await translateEnToId(origText, signal);
+          for (const targetIdx of uniqueMap.get(origText) ?? []) {
+            result[targetIdx] = tr;
+          }
+        })
+      );
+    }
+  }
+
+  persistCache();
   return result;
+}
+
+export async function translateDigimonTextsToId(
+  description: string,
+  skillDescriptions: string[],
+  signal?: AbortSignal
+): Promise<{ description: string; skillDescriptions: string[] }> {
+  const cleanDesc = description.trim();
+
+  const [trDesc, trSkills] = await Promise.all([
+    cleanDesc ? translateEnToId(cleanDesc, signal) : Promise.resolve(""),
+    translateBatchToId(skillDescriptions, signal),
+  ]);
+
+  return {
+    description: trDesc || cleanDesc,
+    skillDescriptions: trSkills,
+  };
 }

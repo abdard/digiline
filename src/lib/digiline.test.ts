@@ -61,5 +61,6 @@ describe("DigiLine bilingual UI copy (ID / EN)", () => {
     expect(UI_COPY.id.priorEvolutions).toBe("Prior Evolutions");
     expect(UI_COPY.id.nextEvolutions).toBe("Next Evolutions");
     expect(UI_COPY.id.fieldsTitle).toBe("Fields");
+    expect(UI_COPY.id.exportDeckPng).toBe("Unduh Kartu PNG");
   });
 });
